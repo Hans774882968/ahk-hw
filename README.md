@@ -28,4 +28,47 @@ Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" | Select-Object Proces
 
 ## 设置HTTP_PROXY.ahk
 
+在`清除HTTP_PROXY.ahk`的基础上进行扩展得到第一版，然后第二版加上了GUI
+
+没想到AutoHotKey就内置了GUI能力，开发体验还不错~具体的`+AlwaysOnTop +Resize`，`Btn := MyGui.Add("Text", "w480 h36 y+15 Center 0x200 Background0x28a745 cWhite", "确定并应用")`之类的用法，学过前端都不难看懂。但是LLM在这方面表现一般，幻觉比较多，建议多看[官方文档](https://www.autohotkey.com/docs/v2/lib/GuiControls.htm)慢慢调整
+
+输出结果示例：
+
+```
+已成功设置以下环境变量：
+
+HTTPS_PROXY = https://127.0.0.1:11451 (来自 HKEY_CURRENT_USER\Environment)
+HTTP_PROXY = http://127.0.0.1:11451 (来自 HKEY_CURRENT_USER\Environment)
+HTTPS_PROXY = https://127.0.0.1:11451 (来自 HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\Environment)
+HTTP_PROXY = http://127.0.0.1:11451 (来自 HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\Environment)
+```
+
+为了让输出结果可复制，新增函数`ResultMsgGui`。刚加上这段代码时发现虽然修改成功，但会闪退。这是因为它后面就没有任何操作了，AutoHotKey就会自行处理好退出操作。为此，需要调用`WinWaitClose(resGui)`，让AutoHotKey等待用户操作后再退出
+
 ## 清除HTTP_PROXY.ahk
+
+提权：
+
+```cpp
+if not A_IsAdmin {
+    try {
+        Run("*RunAs " A_ScriptFullPath)
+    } catch {
+        MsgBox("需要管理员权限才能清理系统级环境变量！", "🧹 清除HTTP_PROXY - 权限不足", "Icon!")
+    }
+    ExitApp
+}
+```
+
+主要使用的API：`RegDelete(path, varName)`
+
+修改环境变量后要进行广播，告诉其他进程环境变量被修改了：
+
+```cpp
+msgResult := 0
+; 0xFFFF = HWND_BROADCAST (广播给所有顶层窗口)
+; 0x001A = WM_SETTINGCHANGE (设置改变消息)
+; "Environment" = 告诉系统是环境变量发生了改变
+DllCall("SendMessageTimeout", "Ptr", 0xFFFF, "UInt", 0x001A, "UPtr", 0, "Str", "Environment", "UInt", 0x0002,
+    "UInt", 5000, "UPtrP", &msgResult)
+```
