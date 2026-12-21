@@ -1,6 +1,8 @@
 ﻿#Requires AutoHotkey v2.0
 #SingleInstance Force
 
+port := 21081
+
 if not A_IsAdmin {
     try {
         Run("*RunAs " A_ScriptFullPath)
@@ -11,8 +13,8 @@ if not A_IsAdmin {
 }
 
 proxySettings := Map(
-    "HTTP_PROXY", "http://127.0.0.1:7993",
-    "HTTPS_PROXY", "https://127.0.0.1:7993"
+    "HTTP_PROXY", "http://127.0.0.1:" port,
+    "HTTPS_PROXY", "https://127.0.0.1:" port
 )
 
 regPaths := [
