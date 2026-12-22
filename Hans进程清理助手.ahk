@@ -13,7 +13,7 @@ CurrentToolVersion := "0.1.0"
 ; “随便一个进程”用来测试结束进程功能是否 OK
 targets := ["BFDesktopTips.exe", "msedge.exe", "随便一个进程.exe", "随便一个进程2.exe"]
 DoKillProcess()
-SetTimer(DoKillProcess, -30000)
+SetTimer(DoKillProcess, 30000)
 
 ; 绑定快捷键 Win + K
 #k:: {
@@ -44,7 +44,12 @@ DoKillProcess() {
     }
 
     if (killedCount > 0) {
-        TrayTip("🧹 成功结束了 " killedCount " 个进程！`n" killedReport, "Hans进程清理助手", 1)
+        fullKilledReport := "🧹 成功结束了 " killedCount " 个进程！`n" killedReport
+        if (killedCount < 3) {
+            TrayTip(fullKilledReport, "Hans进程清理助手", 1)
+        } else {
+            ResultMsgGui("Hans进程清理助手", fullKilledReport)
+        }
     } else {
         TrayTip("🧹 未结束任何进程！", "Hans进程清理助手", 1)
     }
@@ -72,4 +77,22 @@ GetAllPIDs(procName, &dbgOut) {
         dbgOut .= "WMI 查询异常: " e.Message "`n"
     }
     return pids
+}
+
+ResultMsgGui(title, text) {
+    resGui := Gui("+AlwaysOnTop +Owner +Resize", title)
+    resGui.MarginX := 20
+    resGui.MarginY := 20
+    resGui.SetFont("s10", "Microsoft YaHei")
+
+    resGui.Add("Edit", "w400 h240 ReadOnly", text)
+
+    okBtn := resGui.Add("Button", "w100 y+15 Default", "确定")
+    okBtn.OnEvent("Click", (*) => resGui.Destroy())
+
+    resGui.OnEvent("Close", (*) => ExitApp())
+
+    resGui.Show()
+
+    WinWaitClose(resGui)
 }

@@ -15,7 +15,7 @@
 `DoKillProcess`负责所有工作。执行时机：
 
 1. 立即调用一次
-2. `SetTimer(DoKillProcess, -30000)`每30s运行一次
+2. `SetTimer(DoKillProcess, 30000)`每30s运行一次
 3. `#k:: {}`按`Win + K`运行一次
 
 它简单来说就是一个二重循环：遍历所有进程名，然后遍历进程名匹配的所有ProcessId，然后按ProcessId，调用`ProcessClose`关闭进程
