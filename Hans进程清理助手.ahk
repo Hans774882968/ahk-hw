@@ -1,4 +1,15 @@
-﻿#SingleInstance Force
+﻿#Requires AutoHotkey v2.0
+#SingleInstance Force
+
+CurrentToolVersion := "0.1.0"
+;@Ahk2Exe-Let U_version = %A_PriorLine~U)^(.+"){1}(.+)".*$~$2%
+;@Ahk2Exe-SetFileVersion %U_version%
+;@Ahk2Exe-SetCompanyName hans7
+;@Ahk2Exe-SetCopyright hans7
+;@Ahk2Exe-SetDescription 定时清理某些不期望运行的进程
+;@Ahk2Exe-SetProductVersion %U_version%
+;@Ahk2Exe-SetProductName Hans进程清理助手
+
 ; “随便一个进程”用来测试结束进程功能是否 OK
 targets := ["BFDesktopTips.exe", "msedge.exe", "随便一个进程.exe", "随便一个进程2.exe"]
 DoKillProcess()

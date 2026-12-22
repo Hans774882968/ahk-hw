@@ -72,3 +72,22 @@ msgResult := 0
 DllCall("SendMessageTimeout", "Ptr", 0xFFFF, "UInt", 0x001A, "UPtr", 0, "Str", "Environment", "UInt", 0x0002,
     "UInt", 5000, "UPtrP", &msgResult)
 ```
+
+## 自定义exe版本信息
+
+主要知识点： [ahk脚本编译器指令](https://wyagd001.github.io/v2/docs/misc/Ahk2ExeDirectives.htm)
+
+参考 https://www.ahk66.com/732 的代码，我写出了如下代码（`设置HTTP_PROXY.ahk`）：
+
+```cpp
+CurrentToolVersion := "0.1.0"
+;@Ahk2Exe-Let U_version = %A_PriorLine~U)^(.+"){1}(.+)".*$~$2%
+;@Ahk2Exe-SetFileVersion %U_version%
+;@Ahk2Exe-SetCompanyName hans7
+;@Ahk2Exe-SetCopyright hans7
+;@Ahk2Exe-SetDescription 方便地设置环境变量HTTP_PROXY和HTTPS_PROXY
+;@Ahk2Exe-SetProductVersion %U_version%
+;@Ahk2Exe-SetProductName 设置HTTP_PROXY
+```
+
+这里`U_version`变量遍历前面的代码，用正则表达式匹配出了版本号，于是后面的指令都可以使用这个变量

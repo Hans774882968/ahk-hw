@@ -1,6 +1,15 @@
 ﻿#Requires AutoHotkey v2.0
 #SingleInstance Force
 
+CurrentToolVersion := "0.1.0"
+;@Ahk2Exe-Let U_version = %A_PriorLine~U)^(.+"){1}(.+)".*$~$2%
+;@Ahk2Exe-SetFileVersion %U_version%
+;@Ahk2Exe-SetCompanyName hans7
+;@Ahk2Exe-SetCopyright hans7
+;@Ahk2Exe-SetDescription 方便地设置环境变量HTTP_PROXY和HTTPS_PROXY
+;@Ahk2Exe-SetProductVersion %U_version%
+;@Ahk2Exe-SetProductName 设置HTTP_PROXY
+
 if (A_Args.Length >= 4) {
     portVal := A_Args[1]
     httpUrl := A_Args[2]
@@ -9,7 +18,7 @@ if (A_Args.Length >= 4) {
     ExitApp
 }
 
-MyGui := Gui("+AlwaysOnTop +Resize", "设置HTTP_PROXY - Made by hans7 with ❤")
+MyGui := Gui("+AlwaysOnTop +Resize", "设置HTTP_PROXY v" CurrentToolVersion " - Made by hans7 with ❤")
 MyGui.MarginX := 20
 MyGui.MarginY := 20
 MyGui.SetFont("s10", "Microsoft YaHei")

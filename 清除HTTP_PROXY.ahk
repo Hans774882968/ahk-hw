@@ -1,6 +1,15 @@
 ﻿#Requires AutoHotkey v2.0
 #SingleInstance Force
 
+CurrentToolVersion := "0.1.0"
+;@Ahk2Exe-Let U_version = %A_PriorLine~U)^(.+"){1}(.+)".*$~$2%
+;@Ahk2Exe-SetFileVersion %U_version%
+;@Ahk2Exe-SetCompanyName hans7
+;@Ahk2Exe-SetCopyright hans7
+;@Ahk2Exe-SetDescription 方便地删除环境变量HTTP_PROXY和HTTPS_PROXY
+;@Ahk2Exe-SetProductVersion %U_version%
+;@Ahk2Exe-SetProductName 清除HTTP_PROXY
+
 if not A_IsAdmin {
     try {
         Run("*RunAs " A_ScriptFullPath)
