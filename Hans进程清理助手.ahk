@@ -6,26 +6,88 @@ CurrentToolVersion := "0.1.0"
 ;@Ahk2Exe-SetFileVersion %U_version%
 ;@Ahk2Exe-SetCompanyName hans7
 ;@Ahk2Exe-SetCopyright hans7
-;@Ahk2Exe-SetDescription 定时清理某些不期望运行的进程
+;@Ahk2Exe-SetDescription 监听并清理某些不期望运行的进程
 ;@Ahk2Exe-SetProductVersion %U_version%
 ;@Ahk2Exe-SetProductName Hans进程清理助手
 
 ; “随便一个进程”用来测试结束进程功能是否 OK
-targets := ["BFDesktopTips.exe", "msedge.exe", "随便一个进程.exe", "随便一个进程2.exe"]
-DoKillProcess()
-SetTimer(DoKillProcess, 30000)
+global TargetList := ["BFDesktopTips.exe", "msedge.exe", "随便一个进程.exe", "随便一个进程2.exe"]
+global EventSink := ""
+global WMIService := ""
+
+if not A_IsAdmin {
+    try {
+        Run("*RunAs " A_ScriptFullPath)
+    } catch {
+        MsgBox("需要管理员权限才能正常清除不期望的进程！", "🧹 Hans进程清理助手 - 权限不足", "Icon!")
+    }
+    ExitApp
+}
+
+ManualKillAll()
+StartProcessWatcher()
 
 ; 绑定快捷键 Win + K
 #k:: {
-    DoKillProcess()
+    ManualKillAll()
 }
 
-DoKillProcess() {
-    dbgInfo := ""
+StartProcessWatcher() {
+    global EventSink, WMIService
+    try {
+        ; impersonate 级别：订阅系统级进程事件必须
+        WMIService := ComObjGet("winmgmts:{impersonationLevel=impersonate}!\\.\root\cimv2")
+        EventSink := ComObject("WbemScripting.SWbemSink")
+        ComObjConnect(EventSink, "ProcessEvent_")
+
+        ; Win32_ProcessStartTrace 是纯事件类，进程一创建就推送
+        query := "SELECT * FROM Win32_ProcessStartTrace"
+        WMIService.ExecNotificationQueryAsync(EventSink, query)
+
+        TrayTip("🛡️ 进程监听已启动`n监听目标: " JoinArray(", ", TargetList), "Hans进程清理助手", 1)
+    } catch as e {
+        MsgBox("启动 WMI 事件监听失败：`n" e.Message "`n`n请确认以管理员身份运行。",
+            "Hans进程清理助手", "Icon!")
+    }
+}
+
+; SWbemSink 的核心回调：每收到一条事件就进来
+ProcessEvent_OnObjectReady(objWbemObject, objWbemAsyncContext, *) {
     killedCount := 0
     killedReport := ""
 
-    for procName in targets {
+    try {
+        procName := objWbemObject.ProcessName
+        pid := objWbemObject.ProcessID
+
+        for target in TargetList {
+            if (StrLower(target) == StrLower(procName)) {
+                try {
+                    ProcessClose(pid)
+                    killedCount++
+                    killedReport .= procName " (PID: " pid ")`n"
+                }
+                break
+            }
+        }
+    } catch {
+        ; 事件处理期间任何异常都不能向外抛
+    }
+    KillReport(killedCount, killedReport, "ProcessEvent_OnObjectReady")
+}
+
+; 监听被中断时（极少见，比如 WMI 服务重启）自动重连
+ProcessEvent_OnCompleted(hResult, objWbemErrorObject, objWbemAsyncContext, *) {
+    TrayTip("⚠️ 进程监听中断 (HRESULT: " hResult ")，3 秒后重试…", "Hans进程清理助手", 2)
+    SetTimer(() => StartProcessWatcher(), -3000)
+}
+
+; 手动全量扫描
+ManualKillAll() {
+    killedCount := 0
+    killedReport := ""
+
+    for procName in TargetList {
         pids := GetAllPIDs(procName, &dbgInfo)
 
         for pid in pids {
@@ -39,6 +101,11 @@ DoKillProcess() {
         }
     }
 
+    KillReport(killedCount, killedReport, "manual")
+    ; MsgBox(dbgInfo, "Hans进程清理助手 - WMI 调试信息", "Iconi") ; dbg
+}
+
+KillReport(killedCount, killedReport, src) {
     if (killedReport != "") {
         killedReport := RTrim(killedReport, "`n")
     }
@@ -51,10 +118,10 @@ DoKillProcess() {
             ResultMsgGui("Hans进程清理助手", fullKilledReport)
         }
     } else {
-        TrayTip("🧹 未结束任何进程！", "Hans进程清理助手", 1)
+        if (src == "manual") {
+            TrayTip("🧹 未结束任何进程！", "Hans进程清理助手 - 手动清理", 1)
+        }
     }
-
-    ; MsgBox(dbgInfo, "Hans进程清理助手 - WMI 调试信息", "Iconi") ; dbg
 }
 
 GetAllPIDs(procName, &dbgOut) {
@@ -79,6 +146,16 @@ GetAllPIDs(procName, &dbgOut) {
     return pids
 }
 
+JoinArray(sep, arr) {
+    out := ""
+    for i, v in arr {
+        if (i > 1)
+            out .= sep
+        out .= v
+    }
+    return out
+}
+
 ResultMsgGui(title, text) {
     resGui := Gui("+AlwaysOnTop +Owner +Resize", title)
     resGui.MarginX := 20
@@ -90,7 +167,7 @@ ResultMsgGui(title, text) {
     okBtn := resGui.Add("Button", "w100 y+15 Default", "确定")
     okBtn.OnEvent("Click", (*) => resGui.Destroy())
 
-    resGui.OnEvent("Close", (*) => ExitApp())
+    resGui.OnEvent("Close", (*) => resGui.Destroy())
 
     resGui.Show()
 

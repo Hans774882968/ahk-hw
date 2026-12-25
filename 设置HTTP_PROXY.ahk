@@ -122,7 +122,7 @@ ResultMsgGui(title, text) {
     okBtn := resGui.Add("Button", "w100 y+15 Default", "确定")
     okBtn.OnEvent("Click", (*) => resGui.Destroy())
 
-    resGui.OnEvent("Close", (*) => ExitApp())
+    resGui.OnEvent("Close", (*) => resGui.Destroy())
 
     resGui.Show()
 
